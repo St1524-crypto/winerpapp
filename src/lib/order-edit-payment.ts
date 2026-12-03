@@ -14,5 +14,36 @@ export function previewOrderEditPayment(input: {
     ...input,
     payments: [...input.payments, { amount, payment_status: "completed" }],
   });
-  return { amount, before, after, paymentStatus: after.isSettled ? "paid" as const : after.totalReceived > 0 ? "partial" as const : "unpaid" as const };
+  return { amount, before, after, paymentStatus: after.isSettled ? "paid" as const : after.totalReceived > 0 ? "partial" as const : "pending" as const };
+}
+
+export function resolveEditedOrderPaymentStatus(input: {
+  currentStatus: string;
+  previousTotal: number;
+  nextTotal: number;
+  payments: PaymentRecord[];
+  pointPayments: PointPaymentRecord[];
+  paymentRecorded: boolean;
+}): "pending" | "partial" | "paid" | null {
+  const nextTotals = computeOrderPaymentTotals({
+    totalAmount: input.nextTotal,
+    payments: input.payments,
+    pointPayments: input.pointPayments,
+  });
+  if (input.paymentRecorded) {
+    return nextTotals.isSettled ? "paid" : nextTotals.totalReceived > 0 ? "partial" : "pending";
+  }
+  if (input.nextTotal === input.previousTotal || nextTotals.totalReceived <= 0) {
+    return null;
+  }
+  if (input.currentStatus === "paid") {
+    const prevTotals = computeOrderPaymentTotals({
+      totalAmount: input.previousTotal,
+      payments: input.payments,
+      pointPayments: input.pointPayments,
+    });
+    if (!prevTotals.isSettled) return null;
+  }
+  const nextStatus = nextTotals.isSettled ? "paid" : "partial";
+  return nextStatus === input.currentStatus ? null : nextStatus;
 }

@@ -21,7 +21,7 @@ import { processOrderVipPackageUpgrade, listVipUpgradeBonusMap, listVipUpgradeGi
 import { createSalesOrderWithPointPayments } from "@/lib/order-point-payments.functions";
 import { payOrderWithCashBalance } from "@/lib/cash-wallet.functions";
 import { computeOrderPaymentTotals } from "@/lib/order-payment-totals";
-import { previewOrderEditPayment } from "@/lib/order-edit-payment";
+import { previewOrderEditPayment, resolveEditedOrderPaymentStatus } from "@/lib/order-edit-payment";
 import { countQuoteImports, withQuoteSource, quoteSourceSearchPattern } from "@/lib/quote-import";
 import { resolveRewardNotice, type RewardTxRow } from "@/lib/checkout-reward-notice";
 import { useOrderRewardPreview } from "@/hooks/use-order-reward-preview";
@@ -4474,18 +4474,28 @@ function EditOrderDialog({
         });
         if (error) throw new Error(`訂單已更新，但本次付款未確認：${error.message}；可重試儲存`);
       }
-      if (paymentPreview.amount > 0 || existingReceipt) {
+      const paymentRecorded = paymentPreview.amount > 0 || Boolean(existingReceipt);
+      if (paymentRecorded) {
         setPaymentCommitted(true);
         setPaymentAmount("");
       }
-      if (canRecordPayment) {
-        const balances = await readEditPayments();
-        const result = previewOrderEditPayment({ totalAmount: total, ...balances, amount: "0" });
-        const { error } = await supabase.from("sales_orders")
-          .update({ payment_status: result.paymentStatus }).eq("id", order.id).eq("company_id", order.company_id ?? "");
-        if (error) throw new Error(`訂單已儲存，付款狀態更新失敗：${error.message}；可重試儲存，不會重複收款`);
-        if (order.payment_status !== "paid" && result.paymentStatus === "paid") {
-          await autoSettleCommission(order.id, result.paymentStatus);
+      if (canRecordPayment && (paymentRecorded || total !== Number(order.total_amount ?? 0))) {
+        const balances = paymentRecorded ? await readEditPayments() : freshPayments;
+        const nextPaymentStatus = resolveEditedOrderPaymentStatus({
+          currentStatus: order.payment_status,
+          previousTotal: Number(order.total_amount ?? 0),
+          nextTotal: total,
+          payments: balances.payments,
+          pointPayments: balances.pointPayments,
+          paymentRecorded,
+        });
+        if (nextPaymentStatus) {
+          const { error } = await supabase.from("sales_orders")
+            .update({ payment_status: nextPaymentStatus }).eq("id", order.id).eq("company_id", order.company_id ?? "");
+          if (error) throw new Error(`訂單已儲存，付款狀態更新失敗：${error.message}；可重試儲存，不會重複收款`);
+          if (order.payment_status !== "paid" && nextPaymentStatus === "paid") {
+            await autoSettleCommission(order.id, nextPaymentStatus);
+          }
         }
       }
 
