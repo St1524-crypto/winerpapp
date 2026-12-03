@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { hasProductImage } from "@/lib/product-visibility";
 
 const ADMIN_ROLES = ["super_admin", "admin"] as const;
 const SECTION_TYPES = ["limited_offer", "bundle", "featured", "best_seller", "new_arrival"] as const;
@@ -55,7 +56,7 @@ const searchProductsSchema = z.object({
   limit: z.number().int().min(1).max(50).optional().default(20),
 });
 
-type ProductRow = Record<string, unknown> & { id?: string; status?: string };
+type ProductRow = Record<string, unknown> & { id?: string; status?: string; image?: string | null };
 type SectionProductRow = {
   id: string;
   section_id: string;
@@ -109,7 +110,7 @@ function pickProduct(row: SectionProductRow): ProductRow | null {
 
 function normalizeSectionProduct(row: SectionProductRow, excludeWholesaleOnly = false) {
   const product = pickProduct(row);
-  if (!product?.id || product.status !== "active") return null;
+  if (!product?.id || product.status !== "active" || !hasProductImage(product)) return null;
   if (excludeWholesaleOnly && (product as any).wholesale_only === true) return null;
 
   return {
@@ -353,6 +354,8 @@ export const searchActiveProductsForHomepage = createServerFn({ method: "POST" }
         .from("products")
         .select(baseSelect)
         .eq("status", "active")
+        .not("image", "is", null)
+        .neq("image", "")
         .order("created_at", { ascending: false })
         .limit(data.limit);
       if (error) throw new Error(error.message);
@@ -365,6 +368,8 @@ export const searchActiveProductsForHomepage = createServerFn({ method: "POST" }
         .from("products")
         .select(baseSelect)
         .eq("status", "active")
+        .not("image", "is", null)
+        .neq("image", "")
         .ilike("name", pattern)
         .order("created_at", { ascending: false })
         .limit(data.limit),
@@ -372,6 +377,8 @@ export const searchActiveProductsForHomepage = createServerFn({ method: "POST" }
         .from("products")
         .select(baseSelect)
         .eq("status", "active")
+        .not("image", "is", null)
+        .neq("image", "")
         .ilike("sku", pattern)
         .order("created_at", { ascending: false })
         .limit(data.limit),

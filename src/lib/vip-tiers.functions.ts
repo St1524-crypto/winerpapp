@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { resolveProductStatusForImage } from "@/lib/product-visibility";
 
 async function ensureAdmin(supabase: any, userId: string) {
   const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
@@ -304,6 +305,7 @@ export const upsertVipPackage = createServerFn({ method: "POST" })
     }
 
     let anchorProductId: string | null = row.package_product_id ?? null;
+    const anchorStatus = resolveProductStatusForImage(row.status, Boolean(anchorImage?.trim()));
     if (anchorProductId) {
       // 更新既有 anchor
       await supabaseAdmin
@@ -311,7 +313,7 @@ export const upsertVipPackage = createServerFn({ method: "POST" })
         .update({
           name: anchorName,
           price: row.price,
-          status: row.status,
+          status: anchorStatus,
           image: anchorImage,
         })
         .eq("id", anchorProductId);
@@ -324,7 +326,7 @@ export const upsertVipPackage = createServerFn({ method: "POST" })
           price: row.price,
           stock: 999999,
           safe_stock: 0,
-          status: row.status,
+          status: anchorStatus,
           image: anchorImage,
           short_description: "VIP 升級套組（含贈品）",
           description: row.description ?? null,

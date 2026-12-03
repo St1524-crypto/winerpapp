@@ -14,6 +14,7 @@ import { setReferralCode } from "@/lib/referral-tracking";
 import { ShoppingCart, Heart, Truck, Shield, RotateCcw, Minus, Plus, ChevronRight, Sparkles } from "lucide-react";
 import type { Product, ProductImage, WholesaleTier } from "@/types/product";
 import { applyWholesalePricing, fetchTiersForProduct } from "@/lib/wholesale-pricing";
+import { hasProductImage } from "@/lib/product-visibility";
 
 export const Route = createFileRoute("/shop/product/$id")({
   component: ProductDetail,
@@ -50,14 +51,26 @@ function ProductDetail() {
     (async () => {
       setLoading(true);
       const { data: p } = await supabase.from("products").select(PRODUCT_PUBLIC_COLUMNS).eq("id", id).eq("status", "active").maybeSingle();
-      setProduct(p as Product | null);
       const { data: imgs } = await supabase.from("product_images").select("*").eq("product_id", id).order("sort_order");
-      setImages((imgs ?? []) as ProductImage[]);
+      const validImgs = ((imgs ?? []) as ProductImage[]).filter((img) => Boolean(img.image_url?.trim()));
+      const visibleProduct = p && (hasProductImage(p as Product) || validImgs.length > 0) ? (p as Product) : null;
+      setProduct(visibleProduct);
+      setImages(validImgs);
       const t = await fetchTiersForProduct(id);
       setTiers(t);
-      if (p?.category_id) {
-        const { data: rel } = await supabase.from("products").select(PRODUCT_PUBLIC_COLUMNS).eq("category_id", p.category_id).neq("id", id).eq("status", "active").limit(4);
-        setRelated((rel ?? []) as Product[]);
+      if (visibleProduct?.category_id) {
+        const { data: rel } = await supabase
+          .from("products")
+          .select(PRODUCT_PUBLIC_COLUMNS)
+          .eq("category_id", visibleProduct.category_id)
+          .neq("id", id)
+          .eq("status", "active")
+          .not("image", "is", null)
+          .neq("image", "")
+          .limit(4);
+        setRelated(((rel ?? []) as Product[]).filter(hasProductImage));
+      } else {
+        setRelated([]);
       }
       setActiveImg(0);
       setQty(1);

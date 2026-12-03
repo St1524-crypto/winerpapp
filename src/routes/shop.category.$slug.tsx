@@ -5,6 +5,7 @@ import { PRODUCT_PUBLIC_COLUMNS } from "@/hooks/use-products";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChevronRight } from "lucide-react";
+import { hasProductImage } from "@/lib/product-visibility";
 import type { Product, Category } from "@/types/product";
 
 export const Route = createFileRoute("/shop/category/$slug")({
@@ -28,8 +29,17 @@ function CategoryPage() {
       setLoading(true);
       const { data: c } = await supabase.from("categories").select("*").eq("id", slug).maybeSingle();
       setCat(c as Category | null);
-      const { data: p } = await supabase.from("products").select(PRODUCT_PUBLIC_COLUMNS).eq("category_id", slug).eq("status", "active").eq("wholesale_only", false).order("display_priority", { ascending: false }).order("created_at", { ascending: false });
-      setProducts((p ?? []) as Product[]);
+      const { data: p } = await supabase
+        .from("products")
+        .select(PRODUCT_PUBLIC_COLUMNS)
+        .eq("category_id", slug)
+        .eq("status", "active")
+        .eq("wholesale_only", false)
+        .not("image", "is", null)
+        .neq("image", "")
+        .order("display_priority", { ascending: false })
+        .order("created_at", { ascending: false });
+      setProducts(((p ?? []) as Product[]).filter(hasProductImage));
       setLoading(false);
     })();
   }, [slug]);

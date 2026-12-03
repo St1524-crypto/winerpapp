@@ -56,10 +56,27 @@ interface ProductFilters {
   pageSize?: number;
 }
 
+export interface ProductStatusCounts {
+  all: number;
+  active: number;
+  inactive: number;
+  inactive_no_image: number;
+  draft: number;
+}
+
+const EMPTY_STATUS_COUNTS: ProductStatusCounts = {
+  all: 0,
+  active: 0,
+  inactive: 0,
+  inactive_no_image: 0,
+  draft: 0,
+};
+
 export function useProducts(filters: ProductFilters) {
   const { currentCompanyId } = useCurrentCompany();
   const [data, setData] = useState<Product[]>([]);
   const [count, setCount] = useState(0);
+  const [statusCounts, setStatusCounts] = useState<ProductStatusCounts>(EMPTY_STATUS_COUNTS);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
@@ -73,18 +90,41 @@ export function useProducts(filters: ProductFilters) {
     }
     if (filters.categoryId) q = q.eq("category_id", filters.categoryId);
     if (filters.status === "sold_out") q = q.lte("stock", 0);
+    else if (filters.status === "inactive_no_image") q = q.eq("status", "inactive").is("image", null);
     else if (filters.status) q = q.eq("status", filters.status);
     q = q.order(sort.col as string, { ascending: sort.dir === "asc" });
     q = q.range((page - 1) * pageSize, page * pageSize - 1);
-    const { data, count } = await q;
+
+    const scopedCount = () => {
+      let cq = supabase.from("products").select("id", { count: "exact", head: true });
+      if (currentCompanyId) cq = cq.eq("company_id", currentCompanyId);
+      return cq;
+    };
+
+    const [{ data, count }, allRes, activeRes, inactiveRes, noImageInactiveRes, draftRes] = await Promise.all([
+      q,
+      scopedCount(),
+      scopedCount().eq("status", "active"),
+      scopedCount().eq("status", "inactive"),
+      scopedCount().eq("status", "inactive").is("image", null),
+      scopedCount().eq("status", "draft"),
+    ]);
+
     const withCost = await mergeProductCosts((data ?? []) as any[]);
     const merged = await mergeProductWholesalePrices(withCost);
     setData(merged as Product[]);
     setCount(count ?? 0);
+    setStatusCounts({
+      all: allRes.count ?? 0,
+      active: activeRes.count ?? 0,
+      inactive: inactiveRes.count ?? 0,
+      inactive_no_image: noImageInactiveRes.count ?? 0,
+      draft: draftRes.count ?? 0,
+    });
     setLoading(false);
   }, [JSON.stringify(filters), currentCompanyId]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
-  return { data, count, loading, refresh };
+  return { data, count, statusCounts, loading, refresh };
 }

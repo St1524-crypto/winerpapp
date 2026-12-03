@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search } from "lucide-react";
+import { hasProductImage } from "@/lib/product-visibility";
 import type { Product, Category } from "@/types/product";
 
 const SHOP_PRODUCTS_COLUMNS =
@@ -79,7 +80,13 @@ function ProductsList() {
         return;
       }
 
-      let qb = supabase.from("products").select(SHOP_PRODUCTS_COLUMNS).eq("status", "active").eq("wholesale_only", false);
+      let qb = supabase
+        .from("products")
+        .select(SHOP_PRODUCTS_COLUMNS)
+        .eq("status", "active")
+        .eq("wholesale_only", false)
+        .not("image", "is", null)
+        .neq("image", "");
       if (sectionProductIds.length) qb = qb.in("id", sectionProductIds);
       if (search.q) qb = qb.or(`name.ilike.%${search.q}%,sku.ilike.%${search.q}%`);
       if (search.cat) qb = qb.eq("category_id", search.cat);
@@ -87,7 +94,7 @@ function ProductsList() {
       else if (search.sort === "price_desc") qb = qb.order("price", { ascending: false });
       else qb = qb.order("display_priority", { ascending: false }).order("created_at", { ascending: false });
       const { data } = await qb.limit(60);
-      setProducts(toProducts(data ?? []));
+      setProducts(toProducts(data ?? []).filter(hasProductImage));
       setLoading(false);
     })();
   }, [search.q, search.cat, search.sort, search.section, sectionsLoading, selectedSection?.id]);

@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { MemberBenefitsDialog } from "@/components/shop/MemberBenefitsDialog";
 import { ArrowRight, Sparkles, Flame, Tag, Gift, Truck, Crown, Coins } from "lucide-react";
+import { hasProductImage } from "@/lib/product-visibility";
 import type { Product, Category } from "@/types/product";
 
 const SHOP_HOME_PRODUCT_COLUMNS =
@@ -59,12 +60,12 @@ function ShopHome() {
   useEffect(() => {
     (async () => {
       const [f, l, c] = await Promise.all([
-        supabase.from("products").select(SHOP_HOME_PRODUCT_COLUMNS).eq("status", "active").eq("wholesale_only", false).eq("featured", true).limit(8),
-        supabase.from("products").select(SHOP_HOME_PRODUCT_COLUMNS).eq("status", "active").eq("wholesale_only", false).order("display_priority", { ascending: false }).order("created_at", { ascending: false }).limit(8),
+        supabase.from("products").select(SHOP_HOME_PRODUCT_COLUMNS).eq("status", "active").eq("wholesale_only", false).eq("featured", true).not("image", "is", null).neq("image", "").limit(8),
+        supabase.from("products").select(SHOP_HOME_PRODUCT_COLUMNS).eq("status", "active").eq("wholesale_only", false).not("image", "is", null).neq("image", "").order("display_priority", { ascending: false }).order("created_at", { ascending: false }).limit(8),
         supabase.from("categories").select("*").eq("status", "active").order("sort_order").limit(8),
       ]);
-      setFeatured(toProducts(f.data ?? []));
-      setLatest(toProducts(l.data ?? []));
+      setFeatured(toProducts(f.data ?? []).filter(hasProductImage));
+      setLatest(toProducts(l.data ?? []).filter(hasProductImage));
       setCats((c.data ?? []) as Category[]);
       setLoading(false);
     })();

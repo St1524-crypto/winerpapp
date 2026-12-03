@@ -27,6 +27,7 @@ import type { Product } from "@/types/product";
 import { PRODUCT_STATUS } from "@/types/product";
 import { exportPdfReport } from "@/lib/pdf-report";
 import { useBranding } from "@/hooks/use-branding";
+import { hasProductImage } from "@/lib/product-visibility";
 
 export const Route = createFileRoute("/_authenticated/products")({ component: ProductsPage });
 
@@ -53,8 +54,16 @@ function ProductsPage() {
     sort, page, pageSize: PAGE_SIZE,
   }), [search, category, status, sort, page]);
 
-  const { data, count, loading, refresh } = useProducts(filters);
+  const { data, count, statusCounts, loading, refresh } = useProducts(filters);
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+
+  const quickStatusTabs = [
+    { value: "all", label: "全部", count: statusCounts.all },
+    { value: "active", label: "上架中", count: statusCounts.active },
+    { value: "inactive", label: "已下架", count: statusCounts.inactive },
+    { value: "inactive_no_image", label: "無圖下架", count: statusCounts.inactive_no_image },
+    { value: "draft", label: "草稿", count: statusCounts.draft },
+  ] as const;
 
   function toggleSort(col: keyof Product) {
     setSort((s) => s.col === col ? { col, dir: s.dir === "asc" ? "desc" : "asc" } : { col, dir: "asc" });
@@ -115,6 +124,26 @@ function ProductsPage() {
 
       <Card>
         <CardContent className="pt-6 space-y-4">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="商品狀態快速篩選">
+            {quickStatusTabs.map((tab) => {
+              const active = status === tab.value;
+              return (
+                <Button
+                  key={tab.value}
+                  type="button"
+                  size="sm"
+                  variant={active ? "default" : "outline"}
+                  onClick={() => { setStatus(tab.value); setPage(1); }}
+                >
+                  {tab.label}
+                  <span className={`ml-1.5 tabular-nums text-xs ${active ? "opacity-90" : "text-muted-foreground"}`}>
+                    ({tab.count})
+                  </span>
+                </Button>
+              );
+            })}
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div className="relative md:col-span-2">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -133,6 +162,7 @@ function ProductsPage() {
               <SelectContent>
                 <SelectItem value="all">全部狀態</SelectItem>
                 {PRODUCT_STATUS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                <SelectItem value="inactive_no_image">無圖下架</SelectItem>
                 <SelectItem value="sold_out">已售完（庫存 ≤ 0）</SelectItem>
               </SelectContent>
             </Select>
@@ -189,9 +219,14 @@ function ProductsPage() {
                       <TableCell className="text-right text-muted-foreground">NT$ {Number(p.cost_price).toLocaleString()}</TableCell>
                       <TableCell className={`text-right font-medium ${low ? "text-destructive" : ""}`}>{p.stock}</TableCell>
                       <TableCell>
-                        <Badge variant={p.status === "active" ? "default" : p.status === "draft" ? "secondary" : "outline"}>
-                          {PRODUCT_STATUS.find((s) => s.value === p.status)?.label ?? p.status}
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <Badge variant={p.status === "active" ? "default" : p.status === "draft" ? "secondary" : "outline"}>
+                            {PRODUCT_STATUS.find((s) => s.value === p.status)?.label ?? p.status}
+                          </Badge>
+                          {!hasProductImage(p) && (
+                            <Badge variant="secondary" className="text-[11px]">無圖</Badge>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="text-right">
                         <Input

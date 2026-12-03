@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Package, Sparkles, Lock } from "lucide-react";
+import { hasProductImage } from "@/lib/product-visibility";
 
 import type { Product, WholesaleTier } from "@/types/product";
 
@@ -67,9 +68,11 @@ function WholesaleArea() {
         .from("products")
         .select(PRODUCT_PUBLIC_COLUMNS)
         .in("id", ids)
-        .eq("status", "active");
+        .eq("status", "active")
+        .not("image", "is", null)
+        .neq("image", "");
 
-      const result: WholesaleProduct[] = ((products ?? []) as Product[]).map((p) => ({
+      const result: WholesaleProduct[] = ((products ?? []) as Product[]).filter(hasProductImage).map((p) => ({
         ...p,
         tiers: tiersByProduct[p.id] ?? [],
       }));

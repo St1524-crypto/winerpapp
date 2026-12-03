@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient } from "@supabase/supabase-js";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { hasProductImage } from "@/lib/product-visibility";
 import type { Database } from "@/integrations/supabase/types";
 
 const PRODUCT_COLS =
@@ -56,8 +57,10 @@ export const listHomepageFeatured = createServerFn({ method: "GET" }).handler(as
     .select(PRODUCT_COLS)
     .in("id", ids)
     .eq("status", "active")
-    .eq("wholesale_only", false);
-  const map = new Map((prods ?? []).map((p: any) => [p.id, p]));
+    .eq("wholesale_only", false)
+    .not("image", "is", null)
+    .neq("image", "");
+  const map = new Map((prods ?? []).filter(hasProductImage).map((p: any) => [p.id, p]));
   const items = (feats ?? [])
     .map((f: any) => ({ ...f, product: map.get(f.product_id) }))
     .filter((r: any) => r.product);
@@ -96,6 +99,8 @@ export const adminSearchProductsForFeature = createServerFn({ method: "POST" })
       .from("products")
       .select(PRODUCT_COLS)
       .eq("status", "active")
+      .not("image", "is", null)
+      .neq("image", "")
       .order("created_at", { ascending: false })
       .limit(30);
     if (data.search) {
