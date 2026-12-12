@@ -61,6 +61,7 @@ export interface ProductStatusCounts {
   active: number;
   inactive: number;
   inactive_no_image: number;
+  low_stock: number;
   draft: number;
 }
 
@@ -69,6 +70,7 @@ const EMPTY_STATUS_COUNTS: ProductStatusCounts = {
   active: 0,
   inactive: 0,
   inactive_no_image: 0,
+  low_stock: 0,
   draft: 0,
 };
 
@@ -90,6 +92,7 @@ export function useProducts(filters: ProductFilters) {
     }
     if (filters.categoryId) q = q.eq("category_id", filters.categoryId);
     if (filters.status === "sold_out") q = q.lte("stock", 0);
+    else if (filters.status === "low_stock") q = (q as any).eq("is_low_stock", true);
     else if (filters.status === "inactive_no_image") q = q.eq("status", "inactive").is("image", null);
     else if (filters.status) q = q.eq("status", filters.status);
     q = q.order(sort.col as string, { ascending: sort.dir === "asc" });
@@ -101,13 +104,14 @@ export function useProducts(filters: ProductFilters) {
       return cq;
     };
 
-    const [{ data, count }, allRes, activeRes, inactiveRes, noImageInactiveRes, draftRes] = await Promise.all([
+    const [{ data, count }, allRes, activeRes, inactiveRes, noImageInactiveRes, draftRes, lowStockRes] = await Promise.all([
       q,
       scopedCount(),
       scopedCount().eq("status", "active"),
       scopedCount().eq("status", "inactive"),
       scopedCount().eq("status", "inactive").is("image", null),
       scopedCount().eq("status", "draft"),
+      (scopedCount() as any).eq("is_low_stock", true),
     ]);
 
     const withCost = await mergeProductCosts((data ?? []) as any[]);
@@ -120,6 +124,7 @@ export function useProducts(filters: ProductFilters) {
       inactive: inactiveRes.count ?? 0,
       inactive_no_image: noImageInactiveRes.count ?? 0,
       draft: draftRes.count ?? 0,
+      low_stock: lowStockRes.count ?? 0,
     });
     setLoading(false);
   }, [JSON.stringify(filters), currentCompanyId]);

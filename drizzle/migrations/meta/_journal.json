@@ -148,6 +148,13 @@
       "when": 1796291715768,
       "tag": "0020_enforce_product_image_off_shelf",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797038708349,
+      "tag": "0021_low_stock_flag_and_page_views",
+      "breakpoints": true
     }
   ]
 }

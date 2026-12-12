@@ -4,7 +4,8 @@ export type ProductStatusFilter =
   | "inactive"
   | "inactive_no_image"
   | "draft"
-  | "sold_out";
+  | "sold_out"
+  | "low_stock";
 
 export function hasProductImage(product: { image?: string | null } | null | undefined): boolean {
   return Boolean(product?.image && product.image.trim().length > 0);

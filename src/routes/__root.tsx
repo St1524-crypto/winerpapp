@@ -10,6 +10,7 @@ import { CompanyProvider } from "@/hooks/use-current-company";
 import { GlobalErrorBoundary } from "@/components/GlobalErrorBoundary";
 import { LineContactButton } from "@/components/LineContactButton";
 import { AdminFabToggle } from "@/components/AdminFabToggle";
+import { PageViewTracker } from "@/components/PageViewTracker";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -88,6 +89,7 @@ function RootComponent() {
               <Outlet />
               <LineContactButton />
               <AdminFabToggle />
+              <PageViewTracker />
               <Toaster richColors position="top-right" />
             </BrandingProvider>
           </CompanyProvider>

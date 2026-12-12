@@ -9,7 +9,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { ROLE_LABELS } from "@/lib/nav";
 import { Crown, LayoutDashboard, Users, ShieldCheck, Shield, Settings, Bell, FileClock,
   Package, Tag, Boxes, ShoppingCart, Truck, UserCircle, Wallet, ArrowLeft, Database, KeyRound, Building2, Store,
-  Share2, TrendingUp, Coins, LayoutTemplate, Briefcase, ClipboardList, Clock, Sparkles, FileText,
+  Share2, TrendingUp, Coins, LayoutTemplate, Briefcase, ClipboardList, Clock, Sparkles, FileText, BarChart3,
 } from "lucide-react";
 import { BONUS_PAGE_LABELS } from "@/lib/bonus-pool-labels";
 
@@ -23,6 +23,7 @@ const GROUPS: AdminNavGroup[] = [
       { title: "管理首頁", url: "/admin", icon: LayoutDashboard },
       { title: "公司管理", url: "/admin/companies", icon: Building2 },
       { title: "營運儀表板", url: "/dashboard", icon: Database },
+      { title: "流量點閱查詢", url: "/admin/traffic", icon: BarChart3, roles: ["super_admin", "admin"] },
     ],
   },
   {

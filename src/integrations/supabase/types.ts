@@ -3917,6 +3917,37 @@ export type Database = {
           },
         ]
       }
+      page_views: {
+        Row: {
+          created_at: string
+          device: string | null
+          id: string
+          path: string
+          referrer: string | null
+          session_id: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device?: string | null
+          id?: string
+          path: string
+          referrer?: string | null
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          device?: string | null
+          id?: string
+          path?: string
+          referrer?: string | null
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       payments: {
         Row: {
           amount: number
@@ -4152,6 +4183,7 @@ export type Database = {
           featured: boolean
           id: string
           image: string | null
+          is_low_stock: boolean | null
           name: string
           price: number
           reward_points: number
@@ -4178,6 +4210,7 @@ export type Database = {
           featured?: boolean
           id?: string
           image?: string | null
+          is_low_stock?: never
           name: string
           price?: number
           reward_points?: number
@@ -4203,6 +4236,7 @@ export type Database = {
           featured?: boolean
           id?: string
           image?: string | null
+          is_low_stock?: never
           name?: string
           price?: number
           reward_points?: number

@@ -63,6 +63,7 @@ function ProductsPage() {
     { value: "inactive", label: "已下架", count: statusCounts.inactive },
     { value: "inactive_no_image", label: "無圖下架", count: statusCounts.inactive_no_image },
     { value: "draft", label: "草稿", count: statusCounts.draft },
+    { value: "low_stock", label: "低於最低庫存", count: statusCounts.low_stock },
   ] as const;
 
   function toggleSort(col: keyof Product) {
@@ -163,6 +164,7 @@ function ProductsPage() {
                 <SelectItem value="all">全部狀態</SelectItem>
                 {PRODUCT_STATUS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
                 <SelectItem value="inactive_no_image">無圖下架</SelectItem>
+                <SelectItem value="low_stock">低於最低庫存</SelectItem>
                 <SelectItem value="sold_out">已售完（庫存 ≤ 0）</SelectItem>
               </SelectContent>
             </Select>

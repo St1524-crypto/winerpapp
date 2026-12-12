@@ -89,6 +89,7 @@ import { Route as AuthenticatedAdminSecurityRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminShopContentRouteImport } from './routes/_authenticated/admin.shop-content'
 import { Route as AuthenticatedAdminStorefrontTemplatesRouteImport } from './routes/_authenticated/admin.storefront-templates'
 import { Route as AuthenticatedAdminSystemRulesRouteImport } from './routes/_authenticated/admin.system-rules'
+import { Route as AuthenticatedAdminTrafficRouteImport } from './routes/_authenticated/admin.traffic'
 import { Route as AuthenticatedAdminVipBonusPoolsRouteImport } from './routes/_authenticated/admin.vip-bonus-pools'
 import { Route as AuthenticatedAdminVipBusinessBonusCapRouteImport } from './routes/_authenticated/admin.vip-business-bonus-cap'
 import { Route as AuthenticatedAdminVipTiersRouteImport } from './routes/_authenticated/admin.vip-tiers'
@@ -595,6 +596,12 @@ const AuthenticatedAdminSystemRulesRoute =
   AuthenticatedAdminSystemRulesRouteImport.update({
     id: '/admin/system-rules',
     path: '/admin/system-rules',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminTrafficRoute =
+  AuthenticatedAdminTrafficRouteImport.update({
+    id: '/admin/traffic',
+    path: '/admin/traffic',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedAdminVipBonusPoolsRoute =
@@ -1114,6 +1121,7 @@ export interface FileRoutesByFullPath {
   '/admin/shop-content': typeof AuthenticatedAdminShopContentRoute
   '/admin/storefront-templates': typeof AuthenticatedAdminStorefrontTemplatesRoute
   '/admin/system-rules': typeof AuthenticatedAdminSystemRulesRoute
+  '/admin/traffic': typeof AuthenticatedAdminTrafficRoute
   '/admin/vip-bonus-pools': typeof AuthenticatedAdminVipBonusPoolsRoute
   '/admin/vip-business-bonus-cap': typeof AuthenticatedAdminVipBusinessBonusCapRoute
   '/admin/vip-tiers': typeof AuthenticatedAdminVipTiersRoute
@@ -1268,6 +1276,7 @@ export interface FileRoutesByTo {
   '/admin/shop-content': typeof AuthenticatedAdminShopContentRoute
   '/admin/storefront-templates': typeof AuthenticatedAdminStorefrontTemplatesRoute
   '/admin/system-rules': typeof AuthenticatedAdminSystemRulesRoute
+  '/admin/traffic': typeof AuthenticatedAdminTrafficRoute
   '/admin/vip-bonus-pools': typeof AuthenticatedAdminVipBonusPoolsRoute
   '/admin/vip-business-bonus-cap': typeof AuthenticatedAdminVipBusinessBonusCapRoute
   '/admin/vip-tiers': typeof AuthenticatedAdminVipTiersRoute
@@ -1427,6 +1436,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/shop-content': typeof AuthenticatedAdminShopContentRoute
   '/_authenticated/admin/storefront-templates': typeof AuthenticatedAdminStorefrontTemplatesRoute
   '/_authenticated/admin/system-rules': typeof AuthenticatedAdminSystemRulesRoute
+  '/_authenticated/admin/traffic': typeof AuthenticatedAdminTrafficRoute
   '/_authenticated/admin/vip-bonus-pools': typeof AuthenticatedAdminVipBonusPoolsRoute
   '/_authenticated/admin/vip-business-bonus-cap': typeof AuthenticatedAdminVipBusinessBonusCapRoute
   '/_authenticated/admin/vip-tiers': typeof AuthenticatedAdminVipTiersRoute
@@ -1587,6 +1597,7 @@ export interface FileRouteTypes {
     | '/admin/shop-content'
     | '/admin/storefront-templates'
     | '/admin/system-rules'
+    | '/admin/traffic'
     | '/admin/vip-bonus-pools'
     | '/admin/vip-business-bonus-cap'
     | '/admin/vip-tiers'
@@ -1741,6 +1752,7 @@ export interface FileRouteTypes {
     | '/admin/shop-content'
     | '/admin/storefront-templates'
     | '/admin/system-rules'
+    | '/admin/traffic'
     | '/admin/vip-bonus-pools'
     | '/admin/vip-business-bonus-cap'
     | '/admin/vip-tiers'
@@ -1899,6 +1911,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/shop-content'
     | '/_authenticated/admin/storefront-templates'
     | '/_authenticated/admin/system-rules'
+    | '/_authenticated/admin/traffic'
     | '/_authenticated/admin/vip-bonus-pools'
     | '/_authenticated/admin/vip-business-bonus-cap'
     | '/_authenticated/admin/vip-tiers'
@@ -2568,6 +2581,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/system-rules'
       fullPath: '/admin/system-rules'
       preLoaderRoute: typeof AuthenticatedAdminSystemRulesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/traffic': {
+      id: '/_authenticated/admin/traffic'
+      path: '/admin/traffic'
+      fullPath: '/admin/traffic'
+      preLoaderRoute: typeof AuthenticatedAdminTrafficRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/admin/vip-bonus-pools': {
@@ -3323,6 +3343,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAdminShopContentRoute: typeof AuthenticatedAdminShopContentRoute
   AuthenticatedAdminStorefrontTemplatesRoute: typeof AuthenticatedAdminStorefrontTemplatesRoute
   AuthenticatedAdminSystemRulesRoute: typeof AuthenticatedAdminSystemRulesRoute
+  AuthenticatedAdminTrafficRoute: typeof AuthenticatedAdminTrafficRoute
   AuthenticatedAdminVipBonusPoolsRoute: typeof AuthenticatedAdminVipBonusPoolsRoute
   AuthenticatedAdminVipBusinessBonusCapRoute: typeof AuthenticatedAdminVipBusinessBonusCapRoute
   AuthenticatedAdminVipTiersRoute: typeof AuthenticatedAdminVipTiersRoute
@@ -3398,6 +3419,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminStorefrontTemplatesRoute:
     AuthenticatedAdminStorefrontTemplatesRoute,
   AuthenticatedAdminSystemRulesRoute: AuthenticatedAdminSystemRulesRoute,
+  AuthenticatedAdminTrafficRoute: AuthenticatedAdminTrafficRoute,
   AuthenticatedAdminVipBonusPoolsRoute: AuthenticatedAdminVipBonusPoolsRoute,
   AuthenticatedAdminVipBusinessBonusCapRoute:
     AuthenticatedAdminVipBusinessBonusCapRoute,
