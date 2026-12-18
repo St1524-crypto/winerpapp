@@ -4,7 +4,7 @@ import {
   publicAiOptionsResponse,
   requirePublicAiAccess,
 } from "@/lib/public-ai-guard.server";
-import { sanitizePostgrestPattern } from "@/lib/postgrest-sanitize";
+import { PRICE_RULE } from "@/lib/support-products";
 
 type GuestMessage = { role: "user" | "assistant"; content: string };
 
@@ -12,33 +12,11 @@ const SYSTEM_PROMPT = `你是「源晶小幫手」，源晶商城的 AI 客服�
 - 用親切、簡潔、繁體中文回答訪客。
 - 你可協助：促銷活動、特惠、商品價格/庫存/描述、會員與經銷福利、網站導覽。
 - 若訪客詢問特定商品，請根據下方「商品資料庫」內容回覆。
+${PRICE_RULE}
 - 訪客尚未登入，如需下單、查訂單、對話保存、AI 打卡累積，請引導點「前往登入 / 註冊」；
   若想聯繫真人客服，請引導加入 LINE 官方帳號 @win8799999。
 - 不確定的事情請誠實說「這部分建議加 LINE 客服 @win8799999 洽詢」，不要編造。
 - 回覆控制在 3 段以內，重點優先。`;
-
-async function fetchProductContext(query: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const safe = sanitizePostgrestPattern(query);
-  if (safe) {
-    const ilike = `%${safe}%`;
-    const { data } = await supabaseAdmin
-      .from("products")
-      .select("name, sku, price, stock, short_description, category")
-      .eq("status", "active")
-      .or(`name.ilike.${ilike},sku.ilike.${ilike},category.ilike.${ilike},short_description.ilike.${ilike}`)
-      .limit(6);
-    if (data && data.length > 0) return data;
-  }
-  const { data: featured } = await supabaseAdmin
-    .from("products")
-    .select("name, sku, price, stock, short_description, category")
-    .eq("status", "active")
-    .order("featured", { ascending: false })
-    .order("updated_at", { ascending: false })
-    .limit(6);
-  return featured ?? [];
-}
 
 const NEWS_KEYWORDS = [
   "促銷", "特惠", "優惠", "活動", "折扣", "新品", "上架", "消息",
@@ -116,21 +94,15 @@ export const Route = createFileRoute("/api/public/ai/support-guest")({
             content: `${m.role === "assistant" ? "（先前客服回覆，僅供參考）" : "（訪客先前訊息）"}${String(m.content).slice(0, 2000)}`,
           }));
 
-        const [productCtx, newsCtx] = await Promise.all([
-          fetchProductContext(message),
+        const earlier = historyRaw
+          .filter((m: any) => m && m.role === "user" && typeof m.content === "string")
+          .slice(-3)
+          .map((m: any) => String(m.content).slice(0, 500));
+        const { buildSupportProductSection } = await import("@/lib/support-products.server");
+        const [productSection, newsCtx] = await Promise.all([
+          buildSupportProductSection(message, earlier),
           fetchNewsContext(message),
         ]);
-        const productSection =
-          productCtx && productCtx.length > 0
-            ? `以下是相關商品資料（請只引用真實存在的商品）：\n${productCtx
-                .map(
-                  (p) =>
-                    `- ${p.name}（SKU:${p.sku}，分類：${p.category ?? "—"}，售價 NT$${p.price}，庫存 ${p.stock}）${
-                      p.short_description ? `｜${p.short_description}` : ""
-                    }`,
-                )
-                .join("\n")}`
-            : "（目前查無相關商品資料）";
 
         const newsSection =
           newsCtx && newsCtx.length > 0

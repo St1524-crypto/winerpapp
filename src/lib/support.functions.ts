@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { sanitizePostgrestPattern } from "@/lib/postgrest-sanitize";
+import { PRICE_RULE } from "@/lib/support-products";
+import { buildSupportProductSection } from "@/lib/support-products.server";
 import { toAiHistoryMessage } from "@/lib/support-staff";
 import {
   listStaffMessages,
@@ -15,6 +16,7 @@ const SYSTEM_PROMPT = `你是「源晶小幫手」，源晶商城的 AI 客服�
 - 用親切、簡潔、繁體中文回答客戶。
 - 你可以協助：商品推薦與詢問、訂單流程、配送、付款、會員與經銷商資訊。
 - 若客戶詢問特定商品，根據提供的「商品資料庫」內容回覆價格、庫存、描述。
+${PRICE_RULE}
 - 不確定的事情請誠實說「我幫您轉接專人客服」，不要編造。
 - 回覆控制在 3 段以內，重點優先。`;
 
@@ -128,29 +130,6 @@ export const getCheckInStatus = createServerFn({ method: "GET" })
     return { checkedInToday: !!today_row, totalDays: count ?? 0, date: today };
   });
 
-async function fetchProductContext(query: string) {
-  // Try keyword match across name / sku / category / short_description.
-  const safe = sanitizePostgrestPattern(query);
-  if (!safe) return null;
-  const ilike = `%${safe}%`;
-  const { data } = await supabaseAdmin
-    .from("products")
-    .select("name, sku, price, stock, short_description, category")
-    .eq("status", "active")
-    .or(`name.ilike.${ilike},sku.ilike.${ilike},category.ilike.${ilike},short_description.ilike.${ilike}`)
-    .limit(6);
-  if (data && data.length > 0) return data;
-  // Fallback: a few featured / latest items
-  const { data: featured } = await supabaseAdmin
-    .from("products")
-    .select("name, sku, price, stock, short_description, category")
-    .eq("status", "active")
-    .order("featured", { ascending: false })
-    .order("updated_at", { ascending: false })
-    .limit(6);
-  return featured ?? [];
-}
-
 export const sendChatMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
@@ -180,22 +159,14 @@ export const sendChatMessage = createServerFn({ method: "POST" })
       .from("support_messages")
       .select("role, content")
       .eq("thread_id", data.threadId)
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: false })
       .limit(20);
+    // 取最新 20 則再排回時間順序，長對話才不會只看到最舊的訊息
+    history?.reverse();
 
-    // Fetch product context based on the latest user message
-    const productCtx = await fetchProductContext(data.message);
-    const productSection =
-      productCtx && productCtx.length > 0
-        ? `以下是相關商品資料（請只引用真實存在的商品）：\n${productCtx
-            .map(
-              (p) =>
-                `- ${p.name}（SKU:${p.sku}，分類：${p.category ?? "—"}，售價 NT$${p.price}，庫存 ${p.stock}）${
-                  p.short_description ? `｜${p.short_description}` : ""
-                }`,
-            )
-            .join("\n")}`
-        : "（目前查無相關商品資料）";
+    // 每次提問都重新讀取最新售價與庫存；追問時參考前幾則會員訊息找商品
+    const earlier = (history ?? []).filter((m) => m.role === "user").map((m) => m.content).slice(-4, -1);
+    const productSection = await buildSupportProductSection(data.message, earlier);
 
     // Touch thread updated_at + auto-title if needed
     const { data: thread } = await supabase
