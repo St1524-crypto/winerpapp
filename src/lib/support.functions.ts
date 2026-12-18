@@ -3,6 +3,13 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sanitizePostgrestPattern } from "@/lib/postgrest-sanitize";
+import { toAiHistoryMessage } from "@/lib/support-staff";
+import {
+  listStaffMessages,
+  listStaffThreads,
+  markStaffThreadRead,
+  replyAsStaff,
+} from "@/lib/support-staff.server";
 
 const SYSTEM_PROMPT = `你是「源晶小幫手」，源晶商城的 AI 客服助理。
 - 用親切、簡潔、繁體中文回答客戶。
@@ -202,13 +209,17 @@ export const sendChatMessage = createServerFn({ method: "POST" })
         : thread.title;
     await supabase
       .from("support_threads")
-      .update({ title: newTitle, updated_at: new Date().toISOString() })
+      .update({
+        title: newTitle,
+        updated_at: new Date().toISOString(),
+        last_message_preview: data.message.slice(0, 80),
+      })
       .eq("id", data.threadId);
 
     // Call Lovable AI Gateway
     const messages = [
       { role: "system", content: `${SYSTEM_PROMPT}\n\n${productSection}` },
-      ...(history ?? []).map((m) => ({ role: m.role, content: m.content })),
+      ...(history ?? []).map(toAiHistoryMessage),
     ];
 
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -295,5 +306,36 @@ export const deleteAnnouncement = createServerFn({ method: "POST" })
     const { supabase } = context;
     const { error } = await supabase.from("support_announcements").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+// Staff (super_admin / admin): view and reply to member conversations.
+// Role and company scope are enforced inside the *.server helpers.
+const threadInput = (d: unknown) => z.object({ threadId: z.string().uuid() }).parse(d);
+
+export const staffListThreads = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => listStaffThreads(context.supabase));
+
+export const staffListMessages = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(threadInput)
+  .handler(async ({ data, context }) => listStaffMessages(context.supabase, data.threadId));
+
+export const staffMarkThreadRead = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(threadInput)
+  .handler(async ({ data, context }) => {
+    await markStaffThreadRead(context.supabase, data.threadId);
+    return { ok: true };
+  });
+
+export const staffReplyThread = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({ threadId: z.string().uuid(), message: z.string().trim().min(1).max(2000) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await replyAsStaff(context.supabase, context.userId, data.threadId, data.message);
     return { ok: true };
   });

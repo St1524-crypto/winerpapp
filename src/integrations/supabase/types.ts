@@ -6246,6 +6246,7 @@ export type Database = {
           created_at: string
           id: string
           role: string
+          sender_id: string | null
           thread_id: string
           user_id: string
         }
@@ -6255,6 +6256,7 @@ export type Database = {
           created_at?: string
           id?: string
           role: string
+          sender_id?: string | null
           thread_id: string
           user_id: string
         }
@@ -6263,6 +6265,7 @@ export type Database = {
           created_at?: string
           id?: string
           role?: string
+          sender_id?: string | null
           thread_id?: string
           user_id?: string
         }
@@ -6280,6 +6283,8 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          last_message_preview: string | null
+          staff_read_at: string | null
           title: string
           updated_at: string
           user_id: string
@@ -6288,6 +6293,8 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          last_message_preview?: string | null
+          staff_read_at?: string | null
           title?: string
           updated_at?: string
           user_id: string
@@ -6295,6 +6302,8 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          last_message_preview?: string | null
+          staff_read_at?: string | null
           title?: string
           updated_at?: string
           user_id?: string

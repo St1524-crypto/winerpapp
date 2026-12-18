@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, MessageCircle, Plus, Send, Trash2, X, Megaphone, CalendarCheck, Loader2 } from "lucide-react";
+import { Bot, MessageCircle, Plus, Send, Trash2, X, Megaphone, CalendarCheck, Loader2, Headset } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -52,6 +52,8 @@ export function SupportChatWidget() {
     queryKey: ["support", "messages", activeId],
     queryFn: () => listMessagesFn({ data: { threadId: activeId! } }),
     enabled: open && !!activeId,
+    // 客服人員的回覆不是由會員送出觸發，開著視窗時定時更新
+    refetchInterval: open && activeId ? 20000 : false,
   });
   const checkin = useQuery({
     queryKey: ["support", "checkin"],
@@ -259,6 +261,13 @@ export function SupportChatWidget() {
                     >
                       {m.role === "user" ? (
                         <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-primary text-primary-foreground px-3 py-2 text-sm whitespace-pre-wrap">
+                          {m.content}
+                        </div>
+                      ) : m.role === "agent" ? (
+                        <div className="max-w-[90%] rounded-2xl rounded-bl-sm border border-primary/30 bg-primary/5 px-3 py-2 text-sm whitespace-pre-wrap leading-relaxed">
+                          <div className="mb-1 flex items-center gap-1 text-[11px] font-medium text-primary">
+                            <Headset className="h-3 w-3" /> 客服人員
+                          </div>
                           {m.content}
                         </div>
                       ) : (

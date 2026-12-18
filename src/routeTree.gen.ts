@@ -88,6 +88,7 @@ import { Route as AuthenticatedAdminSalesReturnsRouteImport } from './routes/_au
 import { Route as AuthenticatedAdminSecurityRouteImport } from './routes/_authenticated/admin.security'
 import { Route as AuthenticatedAdminShopContentRouteImport } from './routes/_authenticated/admin.shop-content'
 import { Route as AuthenticatedAdminStorefrontTemplatesRouteImport } from './routes/_authenticated/admin.storefront-templates'
+import { Route as AuthenticatedAdminSupportRouteImport } from './routes/_authenticated/admin.support'
 import { Route as AuthenticatedAdminSystemRulesRouteImport } from './routes/_authenticated/admin.system-rules'
 import { Route as AuthenticatedAdminTrafficRouteImport } from './routes/_authenticated/admin.traffic'
 import { Route as AuthenticatedAdminVipBonusPoolsRouteImport } from './routes/_authenticated/admin.vip-bonus-pools'
@@ -590,6 +591,12 @@ const AuthenticatedAdminStorefrontTemplatesRoute =
   AuthenticatedAdminStorefrontTemplatesRouteImport.update({
     id: '/admin/storefront-templates',
     path: '/admin/storefront-templates',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminSupportRoute =
+  AuthenticatedAdminSupportRouteImport.update({
+    id: '/admin/support',
+    path: '/admin/support',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedAdminSystemRulesRoute =
@@ -1120,6 +1127,7 @@ export interface FileRoutesByFullPath {
   '/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/admin/shop-content': typeof AuthenticatedAdminShopContentRoute
   '/admin/storefront-templates': typeof AuthenticatedAdminStorefrontTemplatesRoute
+  '/admin/support': typeof AuthenticatedAdminSupportRoute
   '/admin/system-rules': typeof AuthenticatedAdminSystemRulesRoute
   '/admin/traffic': typeof AuthenticatedAdminTrafficRoute
   '/admin/vip-bonus-pools': typeof AuthenticatedAdminVipBonusPoolsRoute
@@ -1275,6 +1283,7 @@ export interface FileRoutesByTo {
   '/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/admin/shop-content': typeof AuthenticatedAdminShopContentRoute
   '/admin/storefront-templates': typeof AuthenticatedAdminStorefrontTemplatesRoute
+  '/admin/support': typeof AuthenticatedAdminSupportRoute
   '/admin/system-rules': typeof AuthenticatedAdminSystemRulesRoute
   '/admin/traffic': typeof AuthenticatedAdminTrafficRoute
   '/admin/vip-bonus-pools': typeof AuthenticatedAdminVipBonusPoolsRoute
@@ -1435,6 +1444,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/_authenticated/admin/shop-content': typeof AuthenticatedAdminShopContentRoute
   '/_authenticated/admin/storefront-templates': typeof AuthenticatedAdminStorefrontTemplatesRoute
+  '/_authenticated/admin/support': typeof AuthenticatedAdminSupportRoute
   '/_authenticated/admin/system-rules': typeof AuthenticatedAdminSystemRulesRoute
   '/_authenticated/admin/traffic': typeof AuthenticatedAdminTrafficRoute
   '/_authenticated/admin/vip-bonus-pools': typeof AuthenticatedAdminVipBonusPoolsRoute
@@ -1596,6 +1606,7 @@ export interface FileRouteTypes {
     | '/admin/security'
     | '/admin/shop-content'
     | '/admin/storefront-templates'
+    | '/admin/support'
     | '/admin/system-rules'
     | '/admin/traffic'
     | '/admin/vip-bonus-pools'
@@ -1751,6 +1762,7 @@ export interface FileRouteTypes {
     | '/admin/security'
     | '/admin/shop-content'
     | '/admin/storefront-templates'
+    | '/admin/support'
     | '/admin/system-rules'
     | '/admin/traffic'
     | '/admin/vip-bonus-pools'
@@ -1910,6 +1922,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/security'
     | '/_authenticated/admin/shop-content'
     | '/_authenticated/admin/storefront-templates'
+    | '/_authenticated/admin/support'
     | '/_authenticated/admin/system-rules'
     | '/_authenticated/admin/traffic'
     | '/_authenticated/admin/vip-bonus-pools'
@@ -2574,6 +2587,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/storefront-templates'
       fullPath: '/admin/storefront-templates'
       preLoaderRoute: typeof AuthenticatedAdminStorefrontTemplatesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/support': {
+      id: '/_authenticated/admin/support'
+      path: '/admin/support'
+      fullPath: '/admin/support'
+      preLoaderRoute: typeof AuthenticatedAdminSupportRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/admin/system-rules': {
@@ -3342,6 +3362,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAdminSecurityRoute: typeof AuthenticatedAdminSecurityRoute
   AuthenticatedAdminShopContentRoute: typeof AuthenticatedAdminShopContentRoute
   AuthenticatedAdminStorefrontTemplatesRoute: typeof AuthenticatedAdminStorefrontTemplatesRoute
+  AuthenticatedAdminSupportRoute: typeof AuthenticatedAdminSupportRoute
   AuthenticatedAdminSystemRulesRoute: typeof AuthenticatedAdminSystemRulesRoute
   AuthenticatedAdminTrafficRoute: typeof AuthenticatedAdminTrafficRoute
   AuthenticatedAdminVipBonusPoolsRoute: typeof AuthenticatedAdminVipBonusPoolsRoute
@@ -3418,6 +3439,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminShopContentRoute: AuthenticatedAdminShopContentRoute,
   AuthenticatedAdminStorefrontTemplatesRoute:
     AuthenticatedAdminStorefrontTemplatesRoute,
+  AuthenticatedAdminSupportRoute: AuthenticatedAdminSupportRoute,
   AuthenticatedAdminSystemRulesRoute: AuthenticatedAdminSystemRulesRoute,
   AuthenticatedAdminTrafficRoute: AuthenticatedAdminTrafficRoute,
   AuthenticatedAdminVipBonusPoolsRoute: AuthenticatedAdminVipBonusPoolsRoute,
