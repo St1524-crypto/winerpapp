@@ -9,7 +9,8 @@ export type SupportProduct = {
 };
 
 export const PRICE_RULE = `- 價格與庫存只能引用本次提供的「商品資料庫」。對話紀錄裡先前提到的價格或庫存可能已經過期，一律不要沿用；兩者不同時以「商品資料庫」為準。
-- 「商品資料庫」沒有列出的商品，不要報價，請說明需要由專人確認。`;
+- 「商品資料庫」沒有列出的商品，不要報價，請說明需要由專人確認。
+- 以純文字回覆，不要使用 ** 或 # 這類 Markdown 符號。`;
 
 const normalize = (s: string) => s.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
 

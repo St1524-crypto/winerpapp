@@ -20,6 +20,21 @@ ${PRICE_RULE}
 - 不確定的事情請誠實說「我幫您轉接專人客服」，不要編造。
 - 回覆控制在 3 段以內，重點優先。`;
 
+/** 會員視窗只能讀寫自己的對話；管理員雖然看得到別人的對話，也不能從會員視窗寫入。 */
+async function requireOwnThread(
+  db: { from: (table: "support_threads") => any },
+  userId: string,
+  threadId: string,
+) {
+  const { data, error } = await db
+    .from("support_threads")
+    .select("id")
+    .eq("id", threadId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error || !data) throw new Error("找不到這個對話");
+}
+
 export const listThreads = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -27,6 +42,8 @@ export const listThreads = createServerFn({ method: "GET" })
     const { data, error } = await supabase
       .from("support_threads")
       .select("id, title, created_at, updated_at")
+      // 管理員的權限看得到所有人的對話，會員視窗只列自己的
+      .eq("user_id", context.userId)
       .order("updated_at", { ascending: false });
     if (error) throw new Error(error.message);
     return data ?? [];
@@ -60,6 +77,7 @@ export const listMessages = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ threadId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
+    await requireOwnThread(supabase, context.userId, data.threadId);
     const { data: rows, error } = await supabase
       .from("support_messages")
       .select("id, role, content, created_at")
@@ -145,6 +163,9 @@ export const sendChatMessage = createServerFn({ method: "POST" })
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) throw new Error("Missing LOVABLE_API_KEY");
 
+    // 只能在自己的對話裡發言（管理員回覆會員請走客服後台）
+    await requireOwnThread(supabase, userId, data.threadId);
+
     // Save user message
     const { error: userErr } = await supabase.from("support_messages").insert({
       thread_id: data.threadId,
@@ -183,7 +204,6 @@ export const sendChatMessage = createServerFn({ method: "POST" })
       .update({
         title: newTitle,
         updated_at: new Date().toISOString(),
-        last_message_preview: data.message.slice(0, 80),
       })
       .eq("id", data.threadId);
 

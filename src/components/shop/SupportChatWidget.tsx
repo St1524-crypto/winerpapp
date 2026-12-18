@@ -91,10 +91,10 @@ export function SupportChatWidget() {
     },
   });
   const sendMut = useMutation({
-    mutationFn: (text: string) =>
-      sendChatFn({ data: { threadId: activeId!, message: text } }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["support", "messages", activeId] });
+    mutationFn: (v: { threadId: string; text: string }) =>
+      sendChatFn({ data: { threadId: v.threadId, message: v.text } }),
+    onSuccess: (_d, v) => {
+      qc.invalidateQueries({ queryKey: ["support", "messages", v.threadId] });
       qc.invalidateQueries({ queryKey: ["support", "threads"] });
     },
     onError: (e: any) => toast.error(e?.message ?? "傳送失敗"),
@@ -116,11 +116,12 @@ export function SupportChatWidget() {
       qc.invalidateQueries({ queryKey: ["support", "threads"] });
       setActiveId(t.id);
       setInput("");
-      sendMut.mutate(text);
+      // 剛建立的對話編號還沒進到畫面狀態，直接帶入才不會送失敗
+      sendMut.mutate({ threadId: t.id, text });
       return;
     }
     setInput("");
-    sendMut.mutate(text);
+    sendMut.mutate({ threadId: activeId, text });
   };
 
   const optimisticMessages = useMemo(() => {
@@ -128,7 +129,7 @@ export function SupportChatWidget() {
     if (sendMut.isPending && sendMut.variables) {
       return [
         ...list,
-        { id: "opt-u", role: "user" as const, content: sendMut.variables, created_at: new Date().toISOString() },
+        { id: "opt-u", role: "user" as const, content: sendMut.variables.text, created_at: new Date().toISOString() },
         { id: "opt-a", role: "assistant" as const, content: "__typing__", created_at: new Date().toISOString() },
       ];
     }

@@ -27,8 +27,10 @@ export async function listStaffThreads(db: Db): Promise<StaffThread[]> {
   for (let page = 0; page < 10 && out.length < MAX_THREADS; page++) {
     const { data: threads, error } = await supabaseAdmin
       .from("support_threads")
-      .select("id, user_id, title, updated_at, staff_read_at, last_message_preview")
-      .order("updated_at", { ascending: false })
+      .select("id, user_id, title, staff_read_at, last_message_preview, last_message_at, last_member_message_at")
+      // 還沒有任何訊息的空對話不列入，避免清單出現一堆「新對話」
+      .not("last_message_at", "is", null)
+      .order("last_message_at", { ascending: false })
       .order("id", { ascending: true })
       .range(page * PAGE, page * PAGE + PAGE - 1);
     if (error) throw new Error("無法讀取客服對話");
@@ -49,14 +51,15 @@ export async function listStaffThreads(db: Db): Promise<StaffThread[]> {
       companies.set(m.user_id, [...(companies.get(m.user_id) ?? []), m.company_id]);
     }
     for (const t of rows) {
+      if (!t.last_message_at) continue;
       const p = byUser.get(t.user_id);
       if (!memberBelongsToCompany(companyId, p?.current_company_id ?? null, companies.get(t.user_id) ?? [])) continue;
       out.push({
         id: t.id,
         title: t.title,
         preview: t.last_message_preview ?? "",
-        updatedAt: t.updated_at,
-        unread: isThreadUnread(t.updated_at, t.staff_read_at),
+        updatedAt: t.last_message_at,
+        unread: isThreadUnread(t.last_member_message_at, t.staff_read_at),
         memberName: p?.name || p?.display_name || "（未填姓名）",
         memberNo: p?.member_no ?? null,
         phone: p?.phone ?? null,
@@ -116,6 +119,6 @@ export async function replyAsStaff(db: Db, staffId: string, threadId: string, me
   const now = new Date().toISOString();
   await supabaseAdmin
     .from("support_threads")
-    .update({ updated_at: now, staff_read_at: now, last_message_preview: `客服：${message}`.slice(0, 80) })
+    .update({ staff_read_at: now })
     .eq("id", threadId);
 }

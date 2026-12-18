@@ -11,6 +11,8 @@ describe("support staff replies", () => {
   });
   it("marks a conversation unread until staff has seen the member's latest message", () => {
     expect(isThreadUnread("2026-12-18T01:00:00Z", null)).toBe(true);
+    expect(isThreadUnread(null, null)).toBe(false);
+    expect(isThreadUnread(null, "2026-12-18T01:00:00Z")).toBe(false);
     expect(isThreadUnread("2026-12-18T01:00:00Z", "2026-12-18T00:59:00Z")).toBe(true);
     expect(isThreadUnread("2026-12-18T01:00:00Z", "2026-12-18T01:00:00Z")).toBe(false);
     expect(isThreadUnread("2026-12-18T01:00:00Z", "2026-12-18T02:00:00Z")).toBe(false);
