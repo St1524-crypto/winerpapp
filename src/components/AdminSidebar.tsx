@@ -113,8 +113,9 @@ const GROUPS: AdminNavGroup[] = [
 ];
 
 export function AdminSidebar() {
-  const { state } = useSidebar();
-  const collapsed = state === "collapsed";
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  const collapsed = !isMobile && state === "collapsed";
+  const closeMobileMenu = () => { if (isMobile) setOpenMobile(false); };
   const { user, roles } = useAuth();
   const { logoUrl } = useBranding();
   const { current } = useCurrentCompany();
@@ -155,8 +156,8 @@ export function AdminSidebar() {
                   const active = pathname === item.url;
                   return (
                     <SidebarMenuItem key={`${group.label}-${item.title}`}>
-                      <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
-                        <Link to={item.url} className="flex items-center gap-3">
+                      <SidebarMenuButton className="min-h-11 md:min-h-0" asChild isActive={active} tooltip={item.title}>
+                        <Link onClick={closeMobileMenu} to={item.url} className="flex items-center gap-3">
                           <item.icon className="h-4 w-4 shrink-0" />
                           <span>{item.title}</span>
                         </Link>
@@ -173,8 +174,8 @@ export function AdminSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="回首頁">
-                  <Link to="/shop" className="flex items-center gap-3 text-muted-foreground hover:text-foreground">
+                <SidebarMenuButton className="min-h-11 md:min-h-0" asChild tooltip="回首頁">
+                  <Link onClick={closeMobileMenu} to="/shop" className="flex items-center gap-3 text-muted-foreground hover:text-foreground">
                     <Store className="h-4 w-4 shrink-0" />
                     <span>回首頁</span>
                   </Link>

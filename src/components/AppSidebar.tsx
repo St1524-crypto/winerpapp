@@ -11,8 +11,9 @@ import { Store, Share2 } from "lucide-react";
 import { useVipStatus } from "@/hooks/use-wallet";
 
 export function AppSidebar() {
-  const { state } = useSidebar();
-  const collapsed = state === "collapsed";
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  const collapsed = !isMobile && state === "collapsed";
+  const closeMobileMenu = () => { if (isMobile) setOpenMobile(false); };
   const { roles, user } = useAuth();
   const { logoUrl } = useBranding();
   const { current } = useCurrentCompany();
@@ -48,8 +49,8 @@ export function AppSidebar() {
                 const active = pathname === item.url || pathname.startsWith(item.url + "/");
                 return (
                   <SidebarMenuItem key={item.url}>
-                    <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
-                      <Link to={item.url} className="flex items-center gap-3">
+                    <SidebarMenuButton className="min-h-11 md:min-h-0" asChild isActive={active} tooltip={item.title}>
+                      <Link onClick={closeMobileMenu} to={item.url} className="flex items-center gap-3">
                         <item.icon className="h-4 w-4 shrink-0" />
                         <span>{item.title}</span>
                       </Link>
@@ -66,8 +67,8 @@ export function AppSidebar() {
             <SidebarMenu>
               {is_vip && (
                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild isActive={pathname === "/my-referrals"} tooltip="我的推廣收益">
-                    <Link to="/my-referrals" className="flex items-center gap-3">
+                  <SidebarMenuButton className="min-h-11 md:min-h-0" asChild isActive={pathname === "/my-referrals"} tooltip="我的推廣收益">
+                    <Link onClick={closeMobileMenu} to="/my-referrals" className="flex items-center gap-3">
                       <Share2 className="h-4 w-4 shrink-0" />
                       <span>我的推廣收益</span>
                     </Link>
@@ -75,8 +76,8 @@ export function AppSidebar() {
                 </SidebarMenuItem>
               )}
               <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="回首頁">
-                  <Link to="/shop" className="flex items-center gap-3 text-muted-foreground hover:text-foreground">
+                <SidebarMenuButton className="min-h-11 md:min-h-0" asChild tooltip="回首頁">
+                  <Link onClick={closeMobileMenu} to="/shop" className="flex items-center gap-3 text-muted-foreground hover:text-foreground">
                     <Store className="h-4 w-4 shrink-0" />
                     <span>回首頁</span>
                   </Link>

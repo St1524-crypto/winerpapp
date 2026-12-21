@@ -2104,7 +2104,7 @@ function NewOrderDialog({ onCreated }: { onCreated: () => void }) {
           <Plus className="h-4 w-4 mr-2" /> 新增訂單
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-3xl w-full max-h-[100dvh] sm:max-h-[90vh] h-[100dvh] sm:h-auto rounded-none sm:rounded-lg overflow-y-auto p-4 sm:p-6">
+      <DialogContent className="max-w-3xl w-full min-w-0 grid-cols-[minmax(0,1fr)] max-h-[100dvh] sm:max-h-[90vh] h-[100dvh] sm:h-auto rounded-none sm:rounded-lg overflow-y-auto p-4 sm:p-6 [&_input]:min-w-0 [&_.grid>div]:min-w-0">
         <DialogHeader>
           <DialogTitle>新增訂單</DialogTitle>
         </DialogHeader>
@@ -2534,9 +2534,9 @@ function NewOrderDialog({ onCreated }: { onCreated: () => void }) {
 
           {/* ===== 商品明細 ===== */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <Label className="flex items-center gap-1.5"><Package className="h-3.5 w-3.5" /> 商品明細 *</Label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 [&_button]:min-h-11 sm:[&_button]:min-h-0">
               <Popover open={quotePickerOpen} onOpenChange={setQuotePickerOpen}>
                 <PopoverTrigger asChild>
                   <Button type="button" variant="outline" size="sm" disabled={quoteImportBusy}>
@@ -2626,10 +2626,14 @@ function NewOrderDialog({ onCreated }: { onCreated: () => void }) {
                     <Plus className="h-3.5 w-3.5 mr-1" /> 加入商品
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="p-0 w-[420px]" align="end">
-                  <Command>
-                    <CommandInput placeholder="搜尋商品名稱 / SKU..." />
-                    <CommandList>
+                <PopoverContent className="order-product-picker p-0 w-[min(420px,calc(100vw-1rem))] max-h-(--radix-popover-content-available-height) overflow-hidden" align="end" collisionPadding={8}>
+                  <Command className="[&_[cmdk-item]]:min-h-12 [&_[cmdk-item]]:touch-manipulation">
+                    <CommandInput autoFocus aria-label="搜尋訂單商品" enterKeyHint="search" autoComplete="off" className="h-12 text-base" placeholder="搜尋商品名稱 / SKU..." />
+                    <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1">
+                      <span className="text-xs text-muted-foreground">搜尋並點選商品加入訂單</span>
+                      <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={() => setProductPickerOpen(false)}>完成選取</Button>
+                    </div>
+                    <CommandList className="max-h-[min(40dvh,calc(var(--radix-popover-content-available-height)-7rem))] overscroll-contain">
                       {productsQ.isLoading ? (
                         <div className="py-6 text-center text-sm text-muted-foreground">載入中...</div>
                       ) : (
@@ -4545,7 +4549,7 @@ function EditOrderDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-3xl w-full max-h-[100dvh] sm:max-h-[90vh] h-[100dvh] sm:h-auto rounded-none sm:rounded-lg overflow-y-auto p-4 sm:p-6">
+      <DialogContent className="max-w-3xl w-full min-w-0 grid-cols-[minmax(0,1fr)] max-h-[100dvh] sm:max-h-[90vh] h-[100dvh] sm:h-auto rounded-none sm:rounded-lg overflow-y-auto p-4 sm:p-6 [&_input]:min-w-0 [&_.grid>div]:min-w-0">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Pencil className="h-4 w-4 text-primary" />
@@ -4571,10 +4575,14 @@ function EditOrderDialog({
                     <Plus className="h-3.5 w-3.5 mr-1" /> 加入商品
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="p-0 w-[420px]" align="end">
-                  <Command>
-                    <CommandInput placeholder="搜尋商品名稱 / SKU" />
-                    <CommandList>
+                <PopoverContent className="order-product-picker p-0 w-[min(420px,calc(100vw-1rem))] max-h-(--radix-popover-content-available-height) overflow-hidden" align="end" collisionPadding={8}>
+                  <Command className="[&_[cmdk-item]]:min-h-12 [&_[cmdk-item]]:touch-manipulation">
+                    <CommandInput autoFocus aria-label="搜尋訂單商品" enterKeyHint="search" autoComplete="off" className="h-12 text-base" placeholder="搜尋商品名稱 / SKU" />
+                    <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1">
+                      <span className="text-xs text-muted-foreground">搜尋並點選商品加入訂單</span>
+                      <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={() => setPickerOpen(false)}>完成選取</Button>
+                    </div>
+                    <CommandList className="max-h-[min(40dvh,calc(var(--radix-popover-content-available-height)-7rem))] overscroll-contain">
                       <CommandEmpty>
                         {productsQ.isLoading ? "載入中..." : "找不到商品"}
                       </CommandEmpty>
@@ -4585,8 +4593,8 @@ function EditOrderDialog({
                             value={`${p.name} ${p.sku ?? ""}`}
                             onSelect={() => addProduct(p)}
                           >
-                            <div className="flex flex-1 items-center justify-between gap-2">
-                              <div className="min-w-0">
+                            <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                              <div className="min-w-0 flex-1">
                                 <div className="text-sm font-medium truncate flex items-center gap-1.5">
                                   <span className="truncate">{p.name}</span>
                                   <Badge variant="outline" className={p.status === "active" ? "border-emerald-500/40 text-emerald-700" : "border-muted-foreground/40 text-muted-foreground"}>
@@ -4595,7 +4603,7 @@ function EditOrderDialog({
                                 </div>
                                 <div className="text-xs text-muted-foreground">{p.sku ?? "—"} · 庫存 {p.stock ?? 0}</div>
                               </div>
-                              <div className="text-sm font-semibold tabular-nums">{fmt(p.price)}</div>
+                              <div className="shrink-0 text-sm font-semibold tabular-nums">{fmt(p.price)}</div>
                             </div>
                           </CommandItem>
                         ))}

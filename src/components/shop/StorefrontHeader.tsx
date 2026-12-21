@@ -15,11 +15,12 @@ export function StorefrontHeader() {
   const { user } = useAuth();
   const { current } = useCurrentCompany();
   const [q, setQ] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
 
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    navigate({ to: "/shop/products", search: { q } as any });
+    navigate({ to: "/shop/products", search: { q: q.trim(), cat: "", sort: "new", section: "" } });
   };
 
   const brandName = current?.company_name ?? "源晶商城";
@@ -79,17 +80,17 @@ export function StorefrontHeader() {
               <Badge className="absolute -top-1 -right-1 h-5 min-w-5 px-1 rounded-full text-[10px] tabular-nums">{count}</Badge>
             )}
           </Button>
-          <Sheet>
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden">
+              <Button variant="ghost" size="icon" className="lg:hidden h-11 w-11" aria-label="開啟選單">
                 <Menu className="h-5 w-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72">
+            <SheetContent side="left" className="w-[min(20rem,90vw)] overflow-y-auto">
               <SheetHeader>
                 <SheetTitle>選單</SheetTitle>
               </SheetHeader>
-              <nav className="mt-6 flex flex-col gap-1.5 text-base">
+              <nav onClick={(event) => { if ((event.target as HTMLElement).closest("a")) setMenuOpen(false); }} className="mt-6 flex flex-col gap-1.5 text-base">
                 <Link to="/shop" className="px-4 py-3 rounded-lg font-semibold text-foreground hover:bg-accent active:bg-primary active:text-primary-foreground active:scale-[0.98] transition-all tap-highlight-transparent touch-manipulation [&.active]:bg-primary [&.active]:text-primary-foreground">首頁</Link>
                 <Link to="/shop/products" search={{ q: "", cat: "", sort: "new", section: "" }} className="px-4 py-3 rounded-lg font-semibold text-foreground hover:bg-accent active:bg-primary active:text-primary-foreground active:scale-[0.98] transition-all tap-highlight-transparent touch-manipulation [&.active]:bg-primary [&.active]:text-primary-foreground">全部商品</Link>
                 <Link to="/shop/wholesale" className="px-4 py-3 rounded-lg font-bold text-primary hover:bg-primary/10 active:bg-primary active:text-primary-foreground active:scale-[0.98] transition-all tap-highlight-transparent touch-manipulation [&.active]:bg-primary [&.active]:text-primary-foreground">批發專區</Link>
@@ -108,7 +109,8 @@ export function StorefrontHeader() {
       <div className="md:hidden border-t border-border/60 px-4 py-2">
         <form onSubmit={submitSearch} className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋商品..." className="pl-9 h-9 bg-muted/40" />
+          <Input type="search" aria-label="搜尋商城商品" enterKeyHint="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋商品名稱或 SKU" className="pl-9 pr-16 h-12 text-base bg-muted/40" />
+          <Button type="submit" size="sm" className="absolute right-1 top-1 h-10">搜尋</Button>
         </form>
       </div>
     </header>
