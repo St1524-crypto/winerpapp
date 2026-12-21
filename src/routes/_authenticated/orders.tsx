@@ -2174,7 +2174,7 @@ function NewOrderDialog({ onCreated }: { onCreated: () => void }) {
                   </div>
                 );
               })()}
-              <PopoverContent className="p-0 w-[var(--radix-popover-trigger-width)]" align="start">
+              <PopoverContent className="order-member-picker p-0 w-[var(--radix-popover-trigger-width)]" align="start" collisionPadding={8}>
                 {quickAddOpen ? (
                   <div className="p-3 space-y-2">
                     <div className="flex items-center justify-between">
@@ -2326,6 +2326,8 @@ function NewOrderDialog({ onCreated }: { onCreated: () => void }) {
                 ) : (
                   <Command>
                     <CommandInput
+                      aria-label="搜尋訂單會員"
+                      className="text-base sm:text-sm"
                       placeholder="輸入姓名／電話／Email／編號搜尋..."
                       value={searchTerm}
                       onValueChange={(v) => { setSearchTerm(v); setQaName(v); }}

@@ -259,7 +259,8 @@
 
 /* Keep the order search field above a phone keyboard instead of flipping off-screen. */
 @media (width < 768px) {
-  [data-radix-popper-content-wrapper]:has(.order-product-picker) {
+  [data-radix-popper-content-wrapper]:has(.order-product-picker),
+  [data-radix-popper-content-wrapper]:has(.order-member-picker) {
     transform: none !important;
     top: max(0.5rem, env(safe-area-inset-top)) !important;
     left: 0.5rem !important;
@@ -267,7 +268,8 @@
     min-width: 0 !important;
     max-width: calc(100vw - 1rem);
   }
-  .order-product-picker {
+  .order-product-picker,
+  .order-member-picker {
     width: calc(100vw - 1rem);
     min-width: 0;
     max-height: calc(100dvh - 1rem);
