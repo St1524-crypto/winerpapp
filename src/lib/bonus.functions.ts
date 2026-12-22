@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { settleMonthlyBonus } from "@/lib/monthly-settlement.server";
+import { previewMonthlyBonusDiff, settleMonthlyBonus } from "@/lib/monthly-settlement.server";
 
 const ADMIN_ROLES = ["super_admin", "admin", "finance"];
 const VIEW_ROLES = [...ADMIN_ROLES, "sales"];
@@ -947,6 +947,15 @@ export const adminRunBonusRecalculation = createServerFn({ method: "POST" })
   });
 
 
+/* ───────────── 月獎金差額預覽（唯讀） ───────────── */
+export const adminPreviewMonthlyBonusDiff = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ yyyymm: z.string().regex(/^\d{6}$/) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertRoles(context.userId, ADMIN_ROLES);
+    return previewMonthlyBonusDiff(data.yyyymm);
+  });
+
 export const adminListBonusRecalculationRuns = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
@@ -1094,7 +1103,7 @@ export const runMonthlySettlement = createServerFn({ method: "POST" })
     }
 
     return settleMonthlyBonus({
-      yyyymm: data.yyyymm,
+      yyyymm: targetYm,
       createdBy: context.userId,
       source: "admin",
     });

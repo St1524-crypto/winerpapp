@@ -15,6 +15,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Loader2, Coins, Play, Send, Settings as SettingsIcon, History, RotateCcw } from "lucide-react";
 import { MonthlyBackfillDialog } from "@/components/admin/MonthlyBackfillDialog";
+import { MonthlyAlreadySettledDialog } from "@/components/admin/MonthlyAlreadySettledDialog";
+import { isAlreadySettledResult, type MonthlyAlreadySettledResult } from "@/lib/monthly-settlement";
 
 import { toast } from "sonner";
 import {
@@ -108,9 +110,14 @@ function Page() {
     finally { setBusy(false); }
   }
 
+  const [alreadySettled, setAlreadySettled] = useState<MonthlyAlreadySettledResult | null>(null);
   async function action(fn: () => Promise<any>, label: string) {
     setBusy(true);
-    try { const r = await fn(); toast.success(`${label}：${JSON.stringify(r)}`); loadAll(); }
+    try {
+      const r = await fn();
+      if (isAlreadySettledResult(r)) { setAlreadySettled(r); return; }
+      toast.success(`${label}：${JSON.stringify(r)}`); loadAll();
+    }
     catch (e: any) { toast.error(e.message); }
     finally { setBusy(false); }
   }
@@ -123,6 +130,7 @@ function Page() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
+      <MonthlyAlreadySettledDialog result={alreadySettled} onClose={() => setAlreadySettled(null)} />
       <div>
         <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
           <Coins className="h-6 w-6 text-primary" />獎金管理中心
@@ -593,6 +601,7 @@ function UnsettledMonthsCard({ busy, onSettled }: { busy: boolean; onSettled: ()
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState<string | null>(null);
   const [backfill, setBackfill] = useState<{ ym: string; label: string } | null>(null);
+  const [settledNotice, setSettledNotice] = useState<MonthlyAlreadySettledResult | null>(null);
   const [recalcMonth, setRecalcMonth] = useState(() => {
     const d = new Date();
     d.setMonth(d.getMonth() - 1);
@@ -617,7 +626,8 @@ function UnsettledMonthsCard({ busy, onSettled }: { busy: boolean; onSettled: ()
   const settle = async (ym: string, label: string) => {
     setRunning(ym);
     try {
-      await runMonthlySettlement({ data: { yyyymm: ym } });
+      const res = await runMonthlySettlement({ data: { yyyymm: ym } });
+      if (isAlreadySettledResult(res)) { setSettledNotice(res); await load(); return; }
       toast.success(`月結算完成（${label}）`);
       await load();
       onSettled();
@@ -708,6 +718,7 @@ function UnsettledMonthsCard({ busy, onSettled }: { busy: boolean; onSettled: ()
         <p className="text-xs text-muted-foreground mt-3">
           * 只有「月份已結束且尚無月結批次／月結獎金紀錄」的月份可執行結算；已結算或結算不完整的月份，請用「補結」先 Dry-run 預覽差異再一鍵補結。
         </p>
+        <MonthlyAlreadySettledDialog result={settledNotice} onClose={() => setSettledNotice(null)} />
         <MonthlyBackfillDialog
           open={Boolean(backfill)}
           onOpenChange={(v) => { if (!v) setBackfill(null); }}

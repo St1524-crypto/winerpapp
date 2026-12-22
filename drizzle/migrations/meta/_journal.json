@@ -176,6 +176,13 @@
       "when": 1797563007600,
       "tag": "0024_support_thread_last_message_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797937216840,
+      "tag": "0025_monthly_settlement_summary_and_diff_preview",
+      "breakpoints": true
     }
   ]
 }

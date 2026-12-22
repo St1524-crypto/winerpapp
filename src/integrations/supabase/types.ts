@@ -8211,6 +8211,8 @@ export type Database = {
       }
       is_operation_participant: { Args: { _user_id: string }; Returns: boolean }
       map_legacy_rank_to_code: { Args: { _legacy: string }; Returns: string }
+      monthly_settlement_summary: { Args: { _yyyymm: string }; Returns: Json }
+      preview_monthly_bonus_diff: { Args: { _yyyymm: string }; Returns: Json }
       process_paid_order_upgrades: {
         Args: { p_operator?: string; p_order_id: string }
         Returns: Json

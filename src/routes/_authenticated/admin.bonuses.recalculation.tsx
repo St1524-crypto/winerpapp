@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth, type AppRole } from "@/hooks/use-auth";
+import { MonthlyBonusDiffPreviewCard } from "@/components/admin/MonthlyBonusDiffPreviewCard";
 import { adminListBonusRecalculationRuns, adminRunBonusRecalculation } from "@/lib/bonus.functions";
 
 const VIEW_ROLES: AppRole[] = ["super_admin", "admin", "finance"];
@@ -41,6 +42,10 @@ const MODE_DESC: Record<Mode, string> = {
 };
 
 export const Route = createFileRoute("/_authenticated/admin/bonuses/recalculation")({
+  validateSearch: (search: Record<string, unknown>): { ym?: string } => {
+    const ym = String(search["ym"] ?? "");
+    return /^\d{6}$/.test(ym) ? { ym } : {};
+  },
   component: Guard,
 });
 
@@ -84,6 +89,7 @@ function statusTone(status: string) {
 }
 
 function BonusRecalculationPage() {
+  const { ym: searchYm } = Route.useSearch();
   const { roles } = useAuth();
   const canApply = roles.some((role) => APPLY_ROLES.includes(role));
   const [scope, setScope] = useState<Scope>("daily");
@@ -174,6 +180,8 @@ function BonusRecalculationPage() {
           </Link>
         </Button>
       </div>
+
+      <MonthlyBonusDiffPreviewCard initialYm={searchYm} />
 
       <Card>
         <CardHeader>

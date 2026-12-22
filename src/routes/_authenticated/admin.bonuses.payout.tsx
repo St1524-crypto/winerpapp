@@ -21,6 +21,8 @@ import {
   updateBonusSettings,
 } from "@/lib/bonus.functions";
 import { bonusTypeLabel } from "@/lib/bonus-labels";
+import { MonthlyAlreadySettledDialog } from "@/components/admin/MonthlyAlreadySettledDialog";
+import { isAlreadySettledResult, type MonthlyAlreadySettledResult } from "@/lib/monthly-settlement";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { BonusCalculationDetailDialog } from "@/components/admin/BonusCalculationDetailDialog";
@@ -102,11 +104,13 @@ function Page() {
     load();
   }, [load]);
 
+  const [alreadySettled, setAlreadySettled] = useState<MonthlyAlreadySettledResult | null>(null);
   const run = async (label: string, fn: () => Promise<any>, confirmText?: string) => {
     if (confirmText && !confirm(confirmText)) return;
     setBusy(true);
     try {
       const res = await fn();
+      if (isAlreadySettledResult(res)) { setAlreadySettled(res); return; }
       setLastResult({ label, payload: res });
       toast.success(`${label} 完成`);
       await load();
@@ -141,6 +145,7 @@ function Page() {
 
   return (
     <div className="space-y-6 p-4 md:p-6">
+      <MonthlyAlreadySettledDialog result={alreadySettled} onClose={() => setAlreadySettled(null)} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link to="/admin/bonuses" className="mb-1 inline-flex items-center gap-1 text-sm text-muted-foreground">
