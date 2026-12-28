@@ -8,6 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import { Plus } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/quotes/")({
+  head: () => ({ meta: [
+    { title: "報價單管理 | Win 光禾館" },
+    { name: "description", content: "建立、檢視、編輯與複製客戶報價單。" },
+    { property: "og:title", content: "報價單管理 | Win 光禾館" },
+    { property: "og:description", content: "建立、檢視、編輯與複製客戶報價單。" },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: QuotesListPage,
 });
 
@@ -60,6 +68,9 @@ function QuotesListPage() {
                   </Button>
                   <Button asChild size="sm" variant="ghost">
                     <Link to="/admin/quotes/$quoteId/edit" params={{ quoteId: q.id }}>編輯</Link>
+                  </Button>
+                  <Button asChild size="sm" variant="ghost">
+                    <Link to="/admin/quotes/new" search={{ copyFrom: q.id }}>複製</Link>
                   </Button>
                 </td>
 

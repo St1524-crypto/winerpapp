@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { listBankAccounts, saveQuote, listProductsLite, listCustomersLite } from "@/lib/quotes.functions";
+import { getQuote, listBankAccounts, saveQuote, listProductsLite, listCustomersLite } from "@/lib/quotes.functions";
+import { buildQuoteDraft, type QuoteDraftItem } from "@/lib/quote-copy";
 import { SearchSelect } from "@/components/ui/search-select";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,13 +15,33 @@ import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/quotes/new")({
+  validateSearch: (search: Record<string, unknown>): { copyFrom?: string } =>
+    typeof search["copyFrom"] === "string" ? { copyFrom: search["copyFrom"] } : {},
+  head: () => ({ meta: [
+    { title: "新增／複製報價單 | Win 光禾館" },
+    { name: "description", content: "確認客戶與商品報價，複製報價並順延有效日期。" },
+    { property: "og:title", content: "新增／複製報價單 | Win 光禾館" },
+    { property: "og:description", content: "確認客戶與商品報價，複製報價並順延有效日期。" },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: NewQuotePage,
 });
 
-type Item = { product_id?: string | null; item_name: string; spec?: string; quantity: number; unit_price: number; discount: number };
+type Item = QuoteDraftItem;
 
 function NewQuotePage() {
+  const { copyFrom } = Route.useSearch();
+  const getFn = useServerFn(getQuote);
+  const source = useQuery({ queryKey: ["quote-copy", copyFrom], queryFn: () => getFn({ data: { id: copyFrom! } }), enabled: !!copyFrom, retry: false });
+  if (copyFrom && source.isPending) return <div className="p-6">載入原報價單…</div>;
+  if (copyFrom && source.isError) return <div className="p-6 space-y-4"><p>無法載入原報價單，請返回清單重新選擇。</p><Button asChild variant="outline"><Link to="/admin/quotes">返回</Link></Button></div>;
+  return <QuoteForm key={copyFrom ?? "new"} initial={buildQuoteDraft(source.data)} copied={!!copyFrom} />;
+}
+
+function QuoteForm({ initial, copied }: { initial: ReturnType<typeof buildQuoteDraft>; copied: boolean }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const banksFn = useServerFn(listBankAccounts);
   const productsFn = useServerFn(listProductsLite);
   const customersFn = useServerFn(listCustomersLite);
@@ -29,16 +50,10 @@ function NewQuotePage() {
   const { data: products } = useQuery({ queryKey: ["qproducts"], queryFn: () => productsFn() });
   const { data: customers } = useQuery({ queryKey: ["qcustomers"], queryFn: () => customersFn() });
 
-  const [form, setForm] = useState({
-    customer_name: "", customer_phone: "", customer_email: "", customer_address: "",
-    quote_date: new Date().toISOString().slice(0, 10),
-    valid_until: "",
-    bank_account_id: "",
-    notes: "", payment_terms: "請於收到報價單後 7 日內匯款至下列帳號。",
-    discount_amount: 0, tax_amount: 0,
-  });
-  const [items, setItems] = useState<Item[]>([{ item_name: "", quantity: 1, unit_price: 0, discount: 0 }]);
-  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState(initial.form);
+  const [items, setItems] = useState<Item[]>(initial.items);
+  const saveMutation = useMutation({ mutationFn: saveFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: ["quotes"] }) });
+  const saving = saveMutation.isPending;
 
   const lineTotal = (it: Item) => (Number(it.quantity) || 0) * (Number(it.unit_price) || 0) - (Number(it.discount) || 0);
   const subtotal = items.reduce((s, it) => s + lineTotal(it), 0);
@@ -58,9 +73,8 @@ function NewQuotePage() {
   async function onSave() {
     if (!form.customer_name) return toast.error("請填寫客戶名稱");
     if (items.some((it) => !it.item_name)) return toast.error("請填寫所有品項名稱");
-    setSaving(true);
     try {
-      const res = await saveFn({ data: {
+      const res = await saveMutation.mutateAsync({ data: {
         ...form,
         bank_account_id: form.bank_account_id || null,
         valid_until: form.valid_until || null,
@@ -70,7 +84,7 @@ function NewQuotePage() {
       navigate({ to: "/admin/quotes/$quoteId", params: { quoteId: res.id } });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "儲存失敗");
-    } finally { setSaving(false); }
+    }
   }
 
   return (
@@ -79,6 +93,8 @@ function NewQuotePage() {
         <h1 className="text-2xl font-bold">新增報價單</h1>
         <Button asChild variant="outline"><Link to="/admin/quotes">返回</Link></Button>
       </div>
+
+      {copied && <p className="text-sm text-muted-foreground">已複製原報價內容，報價日期已更新為台灣當日，有效期依原天數順延。確認後按「建立報價單」才會儲存；新單號與建立時間於儲存時產生，原單不變。</p>}
 
       <Card className="p-4 space-y-3">
         <h2 className="font-semibold">客戶資訊</h2>
@@ -110,12 +126,12 @@ function NewQuotePage() {
           />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div><Label>客戶名稱 *</Label><Input value={form.customer_name} onChange={(e) => setForm({ ...form, customer_name: e.target.value })} /></div>
+          <div><Label htmlFor="quote-customer">客戶名稱 *</Label><Input id="quote-customer" value={form.customer_name} onChange={(e) => setForm({ ...form, customer_name: e.target.value })} /></div>
           <div><Label>電話</Label><Input value={form.customer_phone} onChange={(e) => setForm({ ...form, customer_phone: e.target.value })} /></div>
           <div><Label>Email</Label><Input type="email" value={form.customer_email} onChange={(e) => setForm({ ...form, customer_email: e.target.value })} /></div>
           <div><Label>地址</Label><Input value={form.customer_address} onChange={(e) => setForm({ ...form, customer_address: e.target.value })} /></div>
-          <div><Label>報價日期</Label><Input type="date" value={form.quote_date} onChange={(e) => setForm({ ...form, quote_date: e.target.value })} /></div>
-          <div><Label>有效日期</Label><Input type="date" value={form.valid_until} onChange={(e) => setForm({ ...form, valid_until: e.target.value })} /></div>
+          <div><Label htmlFor="quote-date">報價日期</Label><Input id="quote-date" type="date" value={form.quote_date} onChange={(e) => setForm({ ...form, quote_date: e.target.value })} /></div>
+          <div><Label htmlFor="quote-expiry">有效日期</Label><Input id="quote-expiry" type="date" value={form.valid_until} onChange={(e) => setForm({ ...form, valid_until: e.target.value })} /></div>
         </div>
       </Card>
 
