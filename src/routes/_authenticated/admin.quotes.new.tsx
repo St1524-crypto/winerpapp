@@ -33,8 +33,19 @@ type Item = QuoteDraftItem;
 function NewQuotePage() {
   const { copyFrom } = Route.useSearch();
   const getFn = useServerFn(getQuote);
-  const source = useQuery({ queryKey: ["quote-copy", copyFrom], queryFn: () => getFn({ data: { id: copyFrom! } }), enabled: !!copyFrom, retry: false });
-  if (copyFrom && source.isPending) return <div className="p-6">載入原報價單…</div>;
+  const source = useQuery({
+    queryKey: ["quote-copy", copyFrom],
+    queryFn: () => getFn({ data: { id: copyFrom! } }),
+    enabled: !!copyFrom,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  // Wait for the current source, not a cached draft whose useState would keep old notes.
+  if (copyFrom && (source.isPending || source.isFetching)) return <div className="p-6">載入原報價單…</div>;
   if (copyFrom && source.isError) return <div className="p-6 space-y-4"><p>無法載入原報價單，請返回清單重新選擇。</p><Button asChild variant="outline"><Link to="/admin/quotes">返回</Link></Button></div>;
   return <QuoteForm key={copyFrom ?? "new"} initial={buildQuoteDraft(source.data)} copied={!!copyFrom} />;
 }
@@ -193,7 +204,7 @@ function QuoteForm({ initial, copied }: { initial: ReturnType<typeof buildQuoteD
           </Select>
         </div>
         <div><Label>付款說明</Label><Textarea value={form.payment_terms} onChange={(e) => setForm({ ...form, payment_terms: e.target.value })} /></div>
-        <div><Label>備註</Label><Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
+        <div><Label htmlFor="quote-notes">備註</Label><Textarea id="quote-notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
       </Card>
 
       <div className="flex justify-end gap-2">

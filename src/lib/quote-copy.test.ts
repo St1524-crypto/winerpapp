@@ -2,6 +2,19 @@ import { describe, expect, it } from "vitest";
 import { buildQuoteDraft, shiftedQuoteExpiry, taiwanQuoteDate } from "./quote-copy";
 
 describe("報價單複製", () => {
+  it.each([
+    "  第一行  保留空白\n\n第二行\t保留定位字元\n  ",
+    "第一行\r\n第二行\r\n",
+    "中文、符號 & < > \" ' 😀",
+    "",
+  ])("備註逐字複製，不刪減空白、換行或符號：%j", (notes) => {
+    const source = { quote: { customer_name: "測試客戶", quote_date: "2026-11-01", valid_until: null, notes }, items: [] };
+    const draft = buildQuoteDraft(source);
+    expect(draft.form.notes).toBe(notes);
+    expect(JSON.parse(JSON.stringify(draft.form)).notes).toBe(notes);
+    draft.form.notes = "修改新單備註";
+    expect(source.quote.notes).toBe(notes);
+  });
   it("台灣凌晨採用當日而非 UTC 前一天", () => {
     expect(taiwanQuoteDate(new Date("2026-12-27T16:01:00Z"))).toBe("2026-12-28");
   });
