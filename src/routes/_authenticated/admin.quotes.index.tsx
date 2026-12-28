@@ -36,12 +36,14 @@ function QuotesListPage() {
         </div>
       </div>
 
-      <Card className="p-0 overflow-hidden">
+      <Card className="p-0 overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted">
             <tr>
               <th className="text-left p-3">報價單號</th>
               <th className="text-left p-3">客戶</th>
+              <th className="text-left p-3">品名</th>
+              <th className="text-right p-3 whitespace-nowrap">數量</th>
               <th className="text-left p-3">日期</th>
               <th className="text-left p-3">有效期</th>
               <th className="text-right p-3">金額</th>
@@ -50,14 +52,16 @@ function QuotesListPage() {
             </tr>
           </thead>
           <tbody>
-            {isLoading && <tr><td className="p-4" colSpan={7}>載入中…</td></tr>}
+            {isLoading && <tr><td className="p-4" colSpan={9}>載入中…</td></tr>}
             {!isLoading && (data ?? []).length === 0 && (
-              <tr><td className="p-4 text-muted-foreground" colSpan={7}>尚無報價單</td></tr>
+              <tr><td className="p-4 text-muted-foreground" colSpan={9}>尚無報價單</td></tr>
             )}
             {(data ?? []).map((q) => (
               <tr key={q.id} className="border-t">
                 <td className="p-3 font-mono">{q.quote_no}</td>
                 <td className="p-3">{q.customer_name}</td>
+                <td className="p-3 min-w-40">{q.quote_items[0]?.item_name ?? "—"}</td>
+                <td className="p-3 text-right tabular-nums">{q.quote_items[0]?.quantity != null ? Number(q.quote_items[0].quantity).toLocaleString() : "—"}</td>
                 <td className="p-3">{q.quote_date}</td>
                 <td className="p-3">{q.valid_until ?? "—"}</td>
                 <td className="p-3 text-right">${Number(q.total_amount ?? 0).toLocaleString()}</td>

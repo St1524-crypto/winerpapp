@@ -122,8 +122,11 @@ export const listQuotes = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("quotes")
-      .select("id, quote_no, customer_name, quote_date, valid_until, status, total_amount, created_at")
+      .select("id, quote_no, customer_name, quote_date, valid_until, status, total_amount, created_at, quote_items(item_name, quantity)")
       .order("created_at", { ascending: false })
+      .order("sort_order", { referencedTable: "quote_items", ascending: true, nullsFirst: false })
+      .order("id", { referencedTable: "quote_items", ascending: true })
+      .limit(1, { referencedTable: "quote_items" })
       .limit(200);
     if (error) throw error;
     return data ?? [];
